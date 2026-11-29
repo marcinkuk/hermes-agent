@@ -1,9 +1,12 @@
 # Hermes Agent — private single-user deployment (Portainer stack: hermes-agent).
 #
-# State lives in ./data, mounted at /opt/data. Upstream treats that one
-# directory as the single source of truth for config.yaml, .env, sessions,
-# memories and skills, so the application config is inside the state directory
-# by design; ./config is a read-only slot for operator-supplied files only.
+# State lives in the host directory /data/hermes-agent/data, mounted at /opt/data.
+# Upstream treats that one directory as the single source of truth for
+# config.yaml, .env, sessions, memories and skills, so app config sits inside it
+# by design; /data/hermes-agent/config is a read-only slot for operator files.
+# Absolute host paths are deliberate: a git-backed stack lives in a per-stack
+# project folder that Portainer deletes with the stack, so relative ./data mounts
+# would tie the agent's memory and gateway key to a stack id.
 #
 # Network posture: the OpenAI-compatible API server is published on all host
 # interfaces (0.0.0.0:8642). This is operator-requested. The single gate is
@@ -48,12 +51,12 @@ services:
       # API_SERVER_KEY; restrict 8642 at the firewall before an untrusted network.
       - "0.0.0.0:8642:8642"
     volumes:
-      - ./data:/opt/data
+      - /data/hermes-agent/data:/opt/data
       # Hermes keeps config.yaml and .env inside /opt/data, so ./config is
       # auxiliary operator-supplied material (key files, CA bundles, per-tool
       # credentials) and is read-only. Tool subprocesses resolve $HOME as
       # /opt/data/home, not here.
-      - ./config:/opt/config:ro
+      - /data/hermes-agent/config:/opt/config:ro
     healthcheck:
       test: ["CMD", "/command/s6-svstat", "/run/hermes-service/gateway-default"]
       interval: 30s
